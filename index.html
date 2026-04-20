@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fingerboard Flash</title>
+    <style>
+        :root {
+            --g-color: #ff4d4d;
+            --d-color: #ffd93d;
+            --a-color: #6bc11c;
+            --e-color: #4d94ff;
+            --menu-orange: #ff9f43;
+            --next-blue: #4d94ff;
+            --start-green: #6bc11c;
+            --bg-cream: #fdf5e6;
+            --font-main: 'Comic Sans MS', 'Chalkboard SE', cursive;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-cream);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #menu-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--bg-cream);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-card {
+            background: white;
+            padding: 40px;
+            border-radius: 40px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            cursor: default;
+        }
+
+        .level-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 15px;
+            margin: 8px 0;
+            border: 2px solid #eee;
+            border-radius: 15px;
+            background: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .level-btn.selected { border-color: var(--menu-orange); background: #fffaf5; }
+
+        .string-selector { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+
+        .string-dot {
+            width: 55px; height: 55px; border-radius: 10px;
+            background: #ccc; color: white; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.4rem; cursor: pointer; border: none;
+        }
+
+        #start-game-btn {
+            margin-top: 20px; padding: 15px 40px; border-radius: 20px;
+            border: none; background: var(--start-green); color: white;
+            font-size: 1.3rem; font-weight: bold; cursor: pointer;
+        }
+
+        #game-screen {
+            display: flex; width: 100%; max-width: 1000px;
+            height: 90vh; background: white; border-radius: 30px;
+            position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        #fingerboard-area {
+            flex: 0.8; border-right: 4px solid #f0f0f0;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        #interaction-area {
+            flex: 1.2; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+
+        .choices-container { display: flex; flex-direction: column; gap: 15px; width: 100%; align-items: center; }
+
+        .choice-btn {
+            background: white; border: 3px solid #eee; border-radius: 20px;
+            cursor: pointer; padding: 10px; transition: 0.2s; width: 280px;
+        }
+
+        .choice-btn.correct { border-color: var(--a-color); background: #f0fff0; }
+        .choice-btn.wrong { border-color: var(--g-color); background: #fff0f0; }
+
+        .nav-btn {
+            position: absolute; bottom: 20px; padding: 15px 35px;
+            border-radius: 15px; border: none; color: white;
+            font-weight: bold; cursor: pointer; font-size: 1.1rem; width: 140px;
+        }
+
+        #back-menu-btn { left: 20px; background: var(--menu-orange); }
+        #next-btn { right: 20px; background: var(--next-blue); }
+
+        #score-tracker {
+            position: absolute; top: 20px; right: 20px;
+            font-size: 1.2rem; background: #f9f9f9; padding: 5px 15px; border-radius: 10px;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body onclick="handleGlobalClick(event)">
+
+    <div id="menu-overlay" onclick="resetSelections(event)">
+        <div class="menu-card" onclick="event.stopPropagation()">
+            <h2>🎻 Fingerboard Flash</h2>
+            <button class="level-btn" onclick="selectLevel(1)">Level 1: 1 String <span>★</span></button>
+            <button class="level-btn" onclick="selectLevel(2)">Level 2: 2 Strings <span>★★</span></button>
+            <button class="level-btn" onclick="selectLevel(3)">Level 3: 3 Strings <span>★★★</span></button>
+            <button class="level-btn" onclick="selectLevel(4)">Level 4: All (Color) <span>★★★★</span></button>
+            <button class="level-btn" onclick="selectLevel(5)">Level 5: Master (B&W) <span>🏆</span></button>
+
+            <div id="string-selection-area" class="hidden">
+                <div id="selection-prompt">
+                    <p>Choose <span id="req-count">1</span> string(s):</p>
+                    <div class="string-selector">
+                        <button class="string-dot" id="btn-G" onclick="toggleString('G')">G</button>
+                        <button class="string-dot" id="btn-D" onclick="toggleString('D')">D</button>
+                        <button class="string-dot" id="btn-A" onclick="toggleString('A')">A</button>
+                        <button class="string-dot" id="btn-E" onclick="toggleString('E')">E</button>
+                    </div>
+                </div>
+                <button id="start-game-btn" onclick="initiateGame()">START GAME</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <div id="score-tracker">Score: <span id="correct-count">0</span> / <span id="total-count">0</span></div>
+
+        <div id="fingerboard-area">
+            <svg width="220" height="540" viewBox="0 0 200 540">
+                <rect x="40" y="0" width="120" height="540" fill="#4b2c20" rx="10" />
+                <rect x="40" y="30" width="120" height="12" fill="#111" />
+                <line x1="40" y1="70" x2="160" y2="70" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-dasharray="4,4" />
+                <line x1="40" y1="110" x2="160" y2="110" stroke="rgba(255,255,255,0.4)" stroke-width="6" />
+                <line x1="40" y1="150" x2="160" y2="150" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-dasharray="4,4" />
+                <line x1="40" y1="190" x2="160" y2="190" stroke="rgba(255,255,255,0.4)" stroke-width="6" />
+                <line x1="40" y1="230" x2="160" y2="230" stroke="rgba(255,255,255,0.4)" stroke-width="6" />
+                <line x1="40" y1="270" x2="160" y2="270" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-dasharray="4,4" />
+                <line x1="40" y1="310" x2="160" y2="310" stroke="rgba(255,255,255,0.4)" stroke-width="6" />
+                <line id="string-G" x1="65" y1="0" x2="65" y2="540" stroke="#ff4d4d" stroke-width="5" />
+                <line id="string-D" x1="88" y1="0" x2="88" y2="540" stroke="#ffd93d" stroke-width="4" />
+                <line id="string-A" x1="112" y1="0" x2="112" y2="540" stroke="#6bc11c" stroke-width="3" />
+                <line id="string-E" x1="135" y1="0" x2="135" y2="540" stroke="#4d94ff" stroke-width="2" />
+                <circle id="finger-marker" cx="0" cy="0" r="15" fill="white" stroke="#333" stroke-width="1.5" class="hidden" />
+                <text id="finger-text" x="0" y="0" font-family="'Comic Sans MS', cursive" font-weight="900" font-size="18" text-anchor="middle" dominant-baseline="central" class="hidden"></text>
+            </svg>
+        </div>
+
+        <div id="interaction-area">
+            <div class="choices-container" id="choices-ui">
+                <button class="choice-btn" id="btn0" onclick="handleGuess(0)"><div id="c0"></div></button>
+                <button class="choice-btn" id="btn1" onclick="handleGuess(1)"><div id="c1"></div></button>
+                <button class="choice-btn" id="btn2" onclick="handleGuess(2)"><div id="c2"></div></button>
+            </div>
+            <h2 id="feedback-text" style="height: 50px; margin-top: 30px;"></h2>
+        </div>
+
+        <button id="back-menu-btn" class="nav-btn" onclick="showMenu()">Menu</button>
+        <button id="next-btn" class="nav-btn" onclick="generateQuestion()">Next</button>
+    </div>
+
+    <script>
+        const colors = { G: '#ff4d4d', D: '#ffd93d', A: '#6bc11c', E: '#4d94ff' };
+        const staffY = { 
+            'G3': 105, 'A3': 100, 'B3': 95, 'C4': 90, 'D4': 85, 
+            'E4': 80, 'F4': 75, 'G4': 70, 'A4': 65, 'B4': 60, 
+            'C5': 55, 'D5': 50, 'E5': 45, 'F5': 40, 'G5': 35, 'A5': 30, 'B5': 25,
+            'F#4': 75, 'C#5': 55, 'F#5': 40, 'G#5': 35 
+        };
+        const noteData = {
+            'G': ['G3', 'A3', 'B3', 'C4', 'D4'],
+            'D': ['D4', 'E4', 'F#4', 'G4', 'A4'],
+            'A': ['A4', 'B4', 'C#5', 'D5', 'E5'],
+            'E': ['E5', 'F#5', 'G#5', 'A5', 'B5']
+        };
+        const stringX = { 'G': 65, 'D': 88, 'A': 112, 'E': 135 };
+        const fingerY = [30, 110, 190, 230, 310]; 
+
+        let selectedLevel = null, activeStrings = [], score = { correct: 0, total: 0 }, currentAnswer = "", isProcessing = false;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freq, type) {
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function resetSelections(event) {
+            selectedLevel = null; activeStrings = [];
+            document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('selected'));
+            document.getElementById('string-selection-area').classList.add('hidden');
+        }
+
+        function selectLevel(l) {
+            if (window.event) window.event.stopPropagation();
+            selectedLevel = l;
+            document.querySelectorAll('.level-btn').forEach((b, i) => b.classList.toggle('selected', i + 1 === l));
+            
+            document.getElementById('string-selection-area').classList.remove('hidden');
+            
+            if (l >= 4) {
+                // Hide strings but show start button for level 4/5
+                document.getElementById('selection-prompt').classList.add('hidden');
+                activeStrings = ['G', 'D', 'A', 'E'];
+            } else {
+                document.getElementById('selection-prompt').classList.remove('hidden');
+                activeStrings = []; 
+                document.getElementById('req-count').innerText = l;
+                updateStringUI();
+            }
+        }
+
+        function toggleString(s) {
+            if (window.event) window.event.stopPropagation();
+            const limit = selectedLevel;
+            if (activeStrings.includes(s)) activeStrings = activeStrings.filter(x => x !== s);
+            else { if (activeStrings.length >= limit) activeStrings.shift(); activeStrings.push(s); }
+            updateStringUI();
+        }
+
+        function updateStringUI() {
+            ['G', 'D', 'A', 'E'].forEach(s => {
+                const dot = document.getElementById(`btn-${s}`);
+                if (selectedLevel === 5) dot.style.background = activeStrings.includes(s) ? '#333' : '#eee';
+                else dot.style.background = activeStrings.includes(s) ? colors[s] : '#ccc';
+            });
+        }
+
+        function showMenu() { document.getElementById('menu-overlay').classList.remove('hidden'); resetSelections(); }
+
+        function initiateGame() {
+            const limit = selectedLevel >= 4 ? 4 : selectedLevel;
+            if (activeStrings.length < limit) return;
+            score = { correct: 0, total: 0 };
+            document.getElementById('correct-count').innerText = 0; document.getElementById('total-count').innerText = 0;
+            document.getElementById('menu-overlay').classList.add('hidden');
+            ['G','D','A','E'].forEach(s => { document.getElementById(`string-${s}`).style.stroke = (selectedLevel === 5) ? '#222' : colors[s]; });
+            generateQuestion();
+        }
+
+        function drawStaffNote(noteName) {
+            const y = staffY[noteName]; const width = 260;
+            let ledgers = "";
+            if (y >= 90) ledgers += `<line x1="110" y1="90" x2="150" y2="90" stroke="black" stroke-width="2"/>`;
+            if (y >= 100) ledgers += `<line x1="110" y1="100" x2="150" y2="100" stroke="black" stroke-width="2"/>`;
+            if (y >= 110) ledgers += `<line x1="110" y1="110" x2="150" y2="110" stroke="black" stroke-width="2"/>`;
+            if (y <= 30) ledgers += `<line x1="110" y1="30" x2="150" y2="30" stroke="black" stroke-width="2"/>`;
+            if (y <= 20) ledgers += `<line x1="110" y1="20" x2="150" y2="20" stroke="black" stroke-width="2"/>`;
+            const sharp = noteName.includes('#') ? `<text x="95" y="${y+8}" font-size="28" font-family="serif">♯</text>` : '';
+            return `<svg width="${width}" height="140" viewBox="0 0 ${width} 140"><line x1="10" y1="40" x2="${width-10}" y2="40" stroke="black" stroke-width="1.5"/><line x1="10" y1="50" x2="${width-10}" y2="50" stroke="black" stroke-width="1.5"/><line x1="10" y1="60" x2="${width-10}" y2="60" stroke="black" stroke-width="1.5"/><line x1="10" y1="70" x2="${width-10}" y2="70" stroke="black" stroke-width="1.5"/><line x1="10" y1="80" x2="${width-10}" y2="80" stroke="black" stroke-width="1.5"/><text x="15" y="75" font-size="55" font-family="serif">𝄞</text>${ledgers}${sharp}<ellipse cx="130" cy="${y}" rx="10" ry="7.5" fill="black" /></svg>`;
+        }
+
+        function generateQuestion() {
+            isProcessing = false; document.getElementById('feedback-text').innerText = "";
+            document.querySelectorAll('.choice-btn').forEach(b => { b.className = 'choice-btn'; b.disabled = false; });
+            const randString = activeStrings[Math.floor(Math.random() * activeStrings.length)];
+            const fingerIdx = Math.floor(Math.random() * 5);
+            currentAnswer = noteData[randString][fingerIdx];
+            const marker = document.getElementById('finger-marker'); const txt = document.getElementById('finger-text');
+            marker.setAttribute('cx', stringX[randString]); marker.setAttribute('cy', fingerY[fingerIdx]);
+            let circleColor = (selectedLevel === 5) ? '#222' : colors[randString];
+            marker.setAttribute('fill', circleColor);
+            let textColor = (randString === 'D' && selectedLevel !== 5) ? '#4b2c20' : 'white';
+            txt.setAttribute('fill', textColor);
+            marker.classList.remove('hidden');
+            txt.setAttribute('x', stringX[randString]); txt.setAttribute('y', fingerY[fingerIdx]);
+            txt.textContent = fingerIdx; txt.classList.remove('hidden');
+            let choices = [currentAnswer];
+            while(choices.length < 3) {
+                const s = activeStrings[Math.floor(Math.random() * activeStrings.length)];
+                const n = noteData[s][Math.floor(Math.random() * 5)];
+                if(!choices.includes(n)) choices.push(n);
+            }
+            choices.sort(() => Math.random() - 0.5);
+            choices.forEach((c, i) => { document.getElementById(`c${i}`).innerHTML = drawStaffNote(c); document.getElementById(`btn${i}`).dataset.note = c; });
+        }
+
+        function handleGuess(idx) {
+            if (isProcessing) return;
+            const btn = document.getElementById(`btn${idx}`);
+            const guess = btn.dataset.note;
+            score.total++;
+            if (guess === currentAnswer) {
+                isProcessing = true; score.correct++; btn.classList.add('correct');
+                document.getElementById('feedback-text').innerText = "Correct! ✨"; playSound(523, 'sine');
+                setTimeout(generateQuestion, 1200);
+            } else {
+                btn.classList.add('wrong'); document.getElementById('feedback-text').innerText = "Try again! ❌"; playSound(220, 'sawtooth');
+            }
+            document.getElementById('correct-count').innerText = score.correct; document.getElementById('total-count').innerText = score.total;
+        }
+    </script>
+</body>
+</html>
